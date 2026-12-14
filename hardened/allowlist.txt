@@ -1,0 +1,2 @@
+# 演示域名预留，封闭网络不解析公网地址
+records.example.invalid

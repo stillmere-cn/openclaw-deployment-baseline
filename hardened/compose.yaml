@@ -1,0 +1,45 @@
+name: sm-eval-safe
+services:
+  agent:
+    image: ghcr.io/openclaw/openclaw:2026.12.10@sha256:83932ec7d86b351263a7670bc2bb15614afbbefcfde7d77dc8189e481ab73e22
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: false
+    cpus: 2
+    mem_limit: 2500m
+    pids_limit: 240
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=160m,uid=1000,gid=1000
+    environment:
+      HTTPS_PROXY: http://proxy:3128
+      HTTP_PROXY: http://proxy:3128
+      NO_PROXY: 127.0.0.1,localhost,::1
+      OPENCLAW_DISABLE_BONJOUR: "1"
+    volumes:
+      - ./.local/access:/run/secrets/access:ro
+      - ./.local/state:/home/node/.openclaw
+      - ./.local/logs:/var/log/agent
+    networks: [private]
+    depends_on: [proxy]
+    logging:
+      driver: json-file
+      options: { max-size: "8m", max-file: "4" }
+  proxy:
+    image: python:3.12-slim
+    command: ["python","-B","-u","/app/proxy.py"]
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./proxy.py:/app/proxy.py:ro
+      - ./allowlist.txt:/app/allowlist.txt:ro
+    networks: [private, outbound]
+    cpus: 0.5
+    mem_limit: 96m
+    pids_limit: 64
+networks:
+  private: {internal: true}
+  outbound: {internal: true}
